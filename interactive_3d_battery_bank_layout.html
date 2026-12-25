@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Battery Bank Installation Layout — Fenced CAD Viewer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      overflow: hidden;
+      background-color: #f8fafc;
+      user-select: none;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom minimalist range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #22c55e;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #16a34a;
+      transform: scale(1.12);
+    }
+    /* Subtle custom scrollbar for sidebar */
+    .cad-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .cad-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .cad-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      position: fixed;
+      inset: 0;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="text-slate-900 antialiased">
+
+  <!-- 3D Viewport Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Live Summary HUD Bar -->
+  <header class="fixed top-3 left-1/2 -translate-x-1/2 z-20 max-w-[96vw] pointer-events-none">
+    <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-sm px-3.5 py-2 flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-2.5 pr-2 sm:border-r border-slate-200">
+        <div class="w-8 h-8 rounded-xl bg-green-500 flex items-center justify-center text-white shadow-sm shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="16" height="10" rx="2" ry="2"></rect>
+            <line x1="22" y1="11" x2="22" y2="13"></line>
+            <line x1="6" y1="11" x2="6" y2="13"></line>
+            <line x1="10" y1="11" x2="10" y2="13"></line>
+            <line x1="14" y1="11" x2="14" y2="13"></line>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">Battery Bank 3D CAD</h1>
+          <p id="header-subtitle" class="text-[10px] font-medium text-slate-500">1 Row × 8 Units • Fenced Shade &amp; Earth Pits</p>
+        </div>
+      </div>
+
+      <!-- Live Engineering Metrics -->
+      <div class="flex items-center gap-3 sm:gap-5 text-center">
+        <div>
+          <div class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Total Length</div>
+          <div id="stat-length" class="font-mono-num text-xs sm:text-sm font-bold text-slate-900">27.92 m</div>
+        </div>
+        <div class="w-px h-6 bg-slate-200"></div>
+        <div>
+          <div class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Total Width</div>
+          <div id="stat-width" class="font-mono-num text-xs sm:text-sm font-bold text-slate-900">5.44 m</div>
+        </div>
+        <div class="w-px h-6 bg-slate-200"></div>
+        <div>
+          <div class="text-[9px] font-semibold uppercase tracking-wider text-green-600">Total Area</div>
+          <div id="stat-area" class="font-mono-num text-xs sm:text-sm font-bold text-green-600">151.88 m²</div>
+        </div>
+        <div class="w-px h-6 bg-slate-200"></div>
+        <div>
+          <div class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Fence Perimeter</div>
+          <div id="stat-perimeter" class="font-mono-num text-xs sm:text-sm font-bold text-slate-900">66.72 m</div>
+        </div>
+        <div class="w-px h-6 bg-slate-200 hidden md:block"></div>
+        <div class="hidden md:block">
+          <div class="text-[9px] font-semibold uppercase tracking-wider text-amber-600">Earth Pits</div>
+          <div id="stat-pits" class="font-mono-num text-xs sm:text-sm font-bold text-amber-700">8 Nos</div>
+        </div>
+        <div class="w-px h-6 bg-slate-200 hidden md:block"></div>
+        <div class="hidden md:block">
+          <div class="text-[9px] font-semibold uppercase tracking-wider text-sky-600">Rainwater Tank</div>
+          <div class="font-mono-num text-xs sm:text-sm font-bold text-sky-700">5,000 L</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Collapsible Parametric Sidebar -->
+  <div id="sidebar-wrapper" class="fixed top-20 sm:top-16 left-3 z-20 flex items-start gap-2">
+    <!-- Sidebar Panel -->
+    <aside id="control-sidebar" class="w-72 sm:w-80 max-h-[calc(100vh-7.5rem)] overflow-y-auto cad-scroll bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-sm p-4 transition-all duration-200">
+      <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-100">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Parametric Controls</span>
+        <button id="btn-reset-default" class="text-[11px] font-semibold text-green-600 hover:text-green-700 hover:underline transition">
+          Reset Default
+        </button>
+      </div>
+
+      <!-- Layout Mode -->
+      <div class="mb-3.5">
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Layout Mode</label>
+        <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+          <button id="mode-1row" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-white text-green-700 shadow-sm transition">
+            1 Row (Linear)
+          </button>
+          <button id="mode-2row" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+            2 Rows
+          </button>
+        </div>
+      </div>
+
+      <!-- Number of Units -->
+      <div class="mb-3.5">
+        <div class="flex items-center justify-between mb-1">
+          <label for="input-units" class="text-xs font-semibold text-slate-700">Number of Units</label>
+          <span id="val-units" class="font-mono-num text-xs font-bold text-green-600">8</span>
+        </div>
+        <input id="input-units" type="range" min="2" max="16" step="1" value="8" class="w-full" />
+      </div>
+
+      <!-- Orientation Toggle -->
+      <div class="mb-3.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-semibold text-slate-700">Unit Orientation</span>
+          <span id="val-orient" class="font-mono-num text-[11px] font-semibold text-slate-500">1.24 m × 1.44 m</span>
+        </div>
+        <button id="btn-swap-orient" class="w-full py-1.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-green-50 hover:border-green-300 hover:text-green-700 text-xs font-semibold text-slate-700 transition flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+          Swap (1.24 × 1.44 ↔ 1.44 × 1.24)
+        </button>
+      </div>
+
+      <!-- Inter-Panel Gap -->
+      <div class="mb-3.5">
+        <div class="flex items-center justify-between mb-1">
+          <label for="input-gap" class="text-xs font-semibold text-slate-700">Inter-Panel Gap (m)</label>
+          <span id="val-gap" class="font-mono-num text-xs font-bold text-slate-800">2.00 m</span>
+        </div>
+        <input id="input-gap" type="range" min="0.00" max="3.00" step="0.05" value="2.00" class="w-full" />
+      </div>
+
+      <!-- Overall Perimeter Clearance -->
+      <div class="mb-3.5">
+        <div class="flex items-center justify-between mb-1">
+          <label for="input-clear" class="text-xs font-semibold text-slate-700">Perimeter Clearance (m)</label>
+          <span id="val-clear" class="font-mono-num text-xs font-bold text-slate-800">2.00 m</span>
+        </div>
+        <input id="input-clear" type="range" min="0.50" max="3.50" step="0.05" value="2.00" class="w-full" />
+      </div>
+
+      <!-- Center Aisle Width (2-Row Mode Only) -->
+      <div id="aisle-control" class="mb-3.5 hidden">
+        <div class="flex items-center justify-between mb-1">
+          <label for="input-aisle" class="text-xs font-semibold text-slate-700">Center Aisle Width (m)</label>
+          <span id="val-aisle" class="font-mono-num text-xs font-bold text-slate-800">2.00 m</span>
+        </div>
+        <input id="input-aisle" type="range" min="1.00" max="3.50" step="0.05" value="2.00" class="w-full" />
+      </div>
+
+      <!-- Cabinet Height -->
+      <div class="mb-3.5">
+        <div class="flex items-center justify-between mb-1">
+          <label for="input-height" class="text-xs font-semibold text-slate-700">Cabinet Height (m)</label>
+          <span id="val-height" class="font-mono-num text-xs font-bold text-slate-800">2.00 m</span>
+        </div>
+        <input id="input-height" type="range" min="1.50" max="3.00" step="0.10" value="2.00" class="w-full" />
+      </div>
+
+      <!-- Fence Height -->
+      <div class="mb-3.5">
+        <div class="flex items-center justify-between mb-1">
+          <label for="input-fence-h" class="text-xs font-semibold text-slate-700">Fence Height (m)</label>
+          <span id="val-fence-h" class="font-mono-num text-xs font-bold text-slate-800">2.40 m</span>
+        </div>
+        <input id="input-fence-h" type="range" min="1.80" max="3.00" step="0.10" value="2.40" class="w-full" />
+      </div>
+
+      <!-- Visibility & Action Toggles -->
+      <div class="pt-3 border-t border-slate-100">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Interactive Actions</span>
+        <div class="space-y-2 mb-3">
+          <label class="flex items-center justify-between cursor-pointer group">
+            <span class="text-xs font-semibold text-green-700">Open Fence Access Gate</span>
+            <input id="toggle-gate" type="checkbox" class="w-4 h-4 accent-green-500 rounded cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer group">
+            <span class="text-xs font-semibold text-green-700">Open All Cabinet Doors</span>
+            <input id="toggle-all-doors" type="checkbox" class="w-4 h-4 accent-green-500 rounded cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer group">
+            <span class="text-xs font-semibold text-amber-700">Open Earth Pit Covers</span>
+            <input id="toggle-pit-covers" type="checkbox" class="w-4 h-4 accent-amber-500 rounded cursor-pointer" />
+          </label>
+        </div>
+
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 pt-2 border-t border-slate-100">Layer Visibility</span>
+        <div class="space-y-2">
+          <label class="flex items-center justify-between cursor-pointer group">
+            <span class="text-xs font-medium text-slate-700 group-hover:text-slate-900">Overhead Shade &amp; U-Gutter</span>
+            <input id="toggle-shade" type="checkbox" checked class="w-4 h-4 accent-green-500 rounded cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer group">
+            <span class="text-xs font-medium text-slate-700 group-hover:text-slate-900">Rainwater Tank &amp; Downspout</span>
+            <input id="toggle-tank" type="checkbox" checked class="w-4 h-4 accent-green-500 rounded cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer group">
+            <span class="text-xs font-medium text-slate-700 group-hover:text-slate-900">Earth Pits &amp; Copper Strips</span>
+            <input id="toggle-earthpits" type="checkbox" checked class="w-4 h-4 accent-green-500 rounded cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer group">
+            <span class="text-xs font-medium text-slate-700 group-hover:text-slate-900">Safety Fencing</span>
+            <input id="toggle-fence" type="checkbox" checked class="w-4 h-4 accent-green-500 rounded cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer group">
+            <span class="text-xs font-medium text-slate-700 group-hover:text-slate-900">Overhead Cable Tray</span>
+            <input id="toggle-tray" type="checkbox" checked class="w-4 h-4 accent-green-500 rounded cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer group">
+            <span class="text-xs font-medium text-slate-700 group-hover:text-slate-900">Clearance Zone &amp; Hazards</span>
+            <input id="toggle-zones" type="checkbox" checked class="w-4 h-4 accent-green-500 rounded cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer group">
+            <span class="text-xs font-medium text-slate-700 group-hover:text-slate-900">Metric Dimension Labels</span>
+            <input id="toggle-labels" type="checkbox" checked class="w-4 h-4 accent-green-500 rounded cursor-pointer" />
+          </label>
+        </div>
+      </div>
+
+      <p class="mt-3.5 pt-2.5 border-t border-slate-100 text-[10px] text-slate-400 leading-relaxed">
+        Click any cabinet, rear earth pit, water tank, or the front-left fence gate to inspect &amp; animate.
+      </p>
+    </aside>
+
+    <!-- Collapse Toggle Button -->
+    <button id="btn-toggle-sidebar" class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-xl p-2.5 shadow-sm hover:bg-slate-50 text-slate-600 transition" title="Toggle Sidebar">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="9" y1="3" x2="9" y2="21"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Right Floating Selected Entity Inspector Card -->
+  <div id="unit-inspector" class="hidden fixed top-20 sm:top-16 right-3 z-20 w-72 bg-white/95 backdrop-blur-md border border-green-400 rounded-2xl shadow-md p-4 transition-all">
+    <div class="flex items-center justify-between mb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>
+        <h2 id="insp-title" class="text-xs font-bold text-slate-900">UNIT 1 Selected</h2>
+      </div>
+      <button id="insp-close" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition" title="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="grid grid-cols-1 gap-2 text-[11px] mb-3">
+      <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 flex justify-between items-center">
+        <span id="insp-label-1" class="text-slate-500">Dimensions (W×D×H)</span>
+        <span id="insp-dims" class="font-mono-num font-semibold text-slate-900">1.24 × 1.44 × 2.00 m</span>
+      </div>
+      <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 flex justify-between items-center">
+        <span id="insp-label-2" class="text-slate-500">Center Coord (X, Z)</span>
+        <span id="insp-pos" class="font-mono-num font-semibold text-slate-900">0.00 m, 0.00 m</span>
+      </div>
+      <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 flex justify-between items-center">
+        <span id="insp-label-3" class="text-slate-500">Earthing / Spec</span>
+        <span id="insp-extra" class="font-mono-num font-semibold text-green-700">EP-1 Linked</span>
+      </div>
+    </div>
+    <button id="insp-toggle-door" class="w-full py-2 px-3 rounded-xl bg-green-500 hover:bg-green-600 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4h3a2 2 0 0 1 2 2v14"></path><path d="M2 20h3"></path><path d="M13 20h9"></path><path d="M10 12v.01"></path><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"></path></svg>
+      <span id="insp-door-label">Open Cabinet Doors</span>
+    </button>
+  </div>
+
+  <!-- Bottom Floating Camera Preset Toolbar -->
+  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[95vw]">
+    <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-md px-2 py-1.5 flex items-center gap-1 overflow-x-auto">
+      <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-green-500 text-white shadow-sm transition whitespace-nowrap">Isometric</button>
+      <button data-cam="top" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition whitespace-nowrap">Top-Down (2D)</button>
+      <button data-cam="front" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition whitespace-nowrap">Front</button>
+      <button data-cam="rear" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition whitespace-nowrap">Rear (Earth Pits)</button>
+      <button data-cam="side" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition whitespace-nowrap">Side (Shade &amp; Tank)</button>
+      <div class="w-px h-5 bg-slate-200 mx-1"></div>
+      <button data-cam="reset" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-green-600 transition whitespace-nowrap flex items-center gap-1">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+        Reset
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+    // =========================================================================
+    // 1. DEFAULT ENGINEERING PARAMETERS (STRICTLY IN METRES)
+    // =========================================================================
+    const DEFAULT_STATE = {
+      layoutMode: '1row',   // '1row' | '2row'
+      numUnits: 8,          // 2 to 16
+      unitWidth: 1.24,      // Along the row (X axis)
+      unitDepth: 1.44,      // Depth (Z axis)
+      unitHeight: 2.00,     // Height (Y axis)
+      interGap: 2.00,       // 2.00 m gap between adjacent units
+      perimeter: 2.00,      // 2.00 m overall clearance to fencing
+      centerAisle: 2.00,    // Used in 2-row mode
+      fenceHeight: 2.40,    // Industrial safety fence height
+      showShade: true,
+      showTank: true,
+      showEarthPits: true,
+      showFence: true,
+      gateOpen: false,
+      openAllDoors: false,
+      openPitCovers: false,
+      showTray: true,
+      showZones: true,
+      showLabels: true
+    };
+
+    let state = { ...DEFAULT_STATE };
+
+    // Three.js Globals
+    let scene, camera, renderer, controls;
+    let padGroup, fenceGroup, trayGroup, zonesGroup, labelsGroup, cabinetsGroup;
+    let shadeGroup, tankGroup, earthPitsGroup;
+    let cabinetObjects = [];
+    let earthPitObjects = [];
+    let tankHitBox = null;
+    let fenceGate = null; // { leftPivot, rightPivot, hitBoxes, progress }
+    let selectedEntity = null; // { type: 'unit' | 'pit' | 'tank', id }
+    let camAnim = null;
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    const textures = {};
+    const materials = {};
+
+    // =========================================================================
+    // 2. PROCEDURAL CANVAS TEXTURES
+    // =========================================================================
+    function createConcreteTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Subtle concrete grain
+      for (let i = 0; i < 3200; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const shade = Math.random() > 0.5 ? 'rgba(148,163,184,0.18)' : 'rgba(255,255,255,0.28)';
+        ctx.fillStyle = shade;
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      // Expansion joint lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(0, 0, 256, 256);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createHazardStripeTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#1e293b';
+      for (let i = -128; i < 256; i += 32) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + 16, 0);
+        ctx.lineTo(i + 144, 128);
+        ctx.lineTo(i + 128, 128);
+        ctx.closePath();
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createWireMeshTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 128, 128);
+
+      // Welded galvanized industrial wire mesh
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.72)';
+      ctx.lineWidth = 3;
+      const step = 16;
+      for (let i = 0; i <= 128; i += step) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0); ctx.lineTo(i, 128);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, i); ctx.lineTo(128, i);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createWarningSignTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 0, 256, 160);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(6, 6, 244, 148);
+
+      // Black header band
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(14, 14, 228, 42);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CAUTION', 128, 44);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 22px Inter, sans-serif';
+      ctx.fillText('HIGH VOLTAGE', 128, 92);
+      ctx.font = 'bold 17px Inter, sans-serif';
+      ctx.fillText('BATTERY BANK AREA', 128, 124);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createLouverTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, 0, 128, 128);
+      for (let y = 10; y < 118; y += 12) {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(8, y, 112, 5);
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(8, y + 5, 112, 2);
+      }
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createCorrugatedTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Corrugated metal ribs
+      for (let x = 0; x < 256; x += 16) {
+        const grad = ctx.createLinearGradient(x, 0, x + 16, 0);
+        grad.addColorStop(0, '#94a3b8');
+        grad.addColorStop(0.35, '#f1f5f9');
+        grad.addColorStop(0.65, '#e2e8f0');
+        grad.addColorStop(1, '#64748b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, 0, 16, 256);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createEarthLidTexture(tagText) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      // Heavy-duty polymer/slate lid
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, 236, 236);
+
+      // Electrical Ground Symbol
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(128, 42); ctx.lineTo(128, 104);
+      ctx.moveTo(76, 104); ctx.lineTo(180, 104);
+      ctx.moveTo(94, 124); ctx.lineTo(162, 124);
+      ctx.moveTo(112, 144); ctx.lineTo(144, 144);
+      ctx.stroke();
+
+      // Tag label (EP-1 ... EP-8)
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 42px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(tagText, 128, 212);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createTextSprite(text, options = {}) {
+      const {
+        bg = '#ffffff',
+        border = '#cbd5e1',
+        color = '#0f172a',
+        fontSize = 32,
+        scaleFactor = 0.0055
+      } = options;
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+      const textWidth = ctx.measureText(text).width;
+
+      const padX = 22;
+      const padY = 14;
+      canvas.width = Math.ceil(textWidth + padX * 2);
+      canvas.height = Math.ceil(fontSize + padY * 2);
+
+      // Rounded pill background
+      const r = 12;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(r, 2);
+      ctx.lineTo(canvas.width - r, 2);
+      ctx.quadraticCurveTo(canvas.width - 2, 2, canvas.width - 2, r);
+      ctx.lineTo(canvas.width - 2, canvas.height - r);
+      ctx.quadraticCurveTo(canvas.width - 2, canvas.height - 2, canvas.width - r, canvas.height - 2);
+      ctx.lineTo(r, canvas.height - 2);
+      ctx.quadraticCurveTo(2, canvas.height - 2, 2, canvas.height - r);
+      ctx.lineTo(2, r);
+      ctx.quadraticCurveTo(2, 2, r, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.minFilter = THREE.LinearFilter;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(canvas.width * scaleFactor, canvas.height * scaleFactor, 1);
+      sprite.renderOrder = 10;
+      return sprite;
+    }
+
+    function initMaterials() {
+      textures.concrete = createConcreteTexture();
+      textures.hazard = createHazardStripeTexture();
+      textures.wireMesh = createWireMeshTexture();
+      textures.warningSign = createWarningSignTexture();
+      textures.louver = createLouverTexture();
+      textures.corrugated = createCorrugatedTexture();
+
+      // Cabinets & Internals
+      materials.cabinetBody = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.38, metalness: 0.32 });
+      materials.cabinetDoor = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.28 });
+      materials.cabinetPlinth = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.4 });
+      materials.cabinetInterior = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.3 });
+      materials.batteryModule = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.5 });
+      materials.moduleAccent = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.45 });
+      materials.hmiScreen = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.5, roughness: 0.2 });
+      materials.handle = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.8 });
+      materials.louver = new THREE.MeshStandardMaterial({ map: textures.louver, roughness: 0.5, metalness: 0.3 });
+
+      // Safety Fencing
+      materials.fencePost = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.72 });
+      materials.fenceRail = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.38, metalness: 0.68 });
+      materials.gateFrame = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.4, metalness: 0.55 });
+      materials.warningSign = new THREE.MeshStandardMaterial({ map: textures.warningSign, roughness: 0.4 });
+
+      // Cable Tray & Stanchions
+      materials.trayMetal = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.75 });
+      materials.conduit = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.65 });
+      materials.stanchion = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.6 });
+
+      // Overhead Shade, U-Tube Gutter & Downspout
+      materials.shadeColumn = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.7 });
+      materials.shadePurlin = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.65 });
+      materials.gutterMetal = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.3, metalness: 0.8, side: THREE.DoubleSide });
+      materials.pvcPipe = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.15 });
+
+      // Rainwater Storage Tank
+      materials.tankBody = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.38, metalness: 0.12 });
+      materials.tankDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.3 });
+      materials.waterLevel = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75, roughness: 0.15 });
+      materials.valveRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.4 });
+
+      // Earth Pits & Copper Earthing Strip
+      materials.copperStrip = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.88 });
+      materials.pitFrame = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7, metalness: 0.1 });
+      materials.charcoal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95, metalness: 0.05 });
+    }
+
+    // =========================================================================
+    // 3. HELPER GEOMETRY BUILDERS
+    // =========================================================================
+    function clearGroup(group) {
+      while (group.children.length > 0) {
+        const obj = group.children[0];
+        group.remove(obj);
+      }
+    }
+
+    function createDimensionLine(start, end, labelText, offsetY = 0.06) {
+      const group = new THREE.Group();
+      const p1 = new THREE.Vector3(start.x, offsetY, start.z);
+      const p2 = new THREE.Vector3(end.x, offsetY, end.z);
+
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x0f172a });
+      const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+      group.add(new THREE.Line(geo, lineMat));
+
+      // End ticks
+      const dir = new THREE.Vector3().subVectors(p2, p1).normalize();
+      const perp = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(0.18);
+      const t1 = new THREE.BufferGeometry().setFromPoints([p1.clone().add(perp), p1.clone().sub(perp)]);
+      const t2 = new THREE.BufferGeometry().setFromPoints([p2.clone().add(perp), p2.clone().sub(perp)]);
+      group.add(new THREE.Line(t1, lineMat), new THREE.Line(t2, lineMat));
+
+      // Midpoint Label
+      const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+      const sprite = createTextSprite(labelText, {
+        bg: '#ffffff',
+        border: '#0f172a',
+        color: '#0f172a',
+        fontSize: 28,
+        scaleFactor: 0.0052
+      });
+      sprite.position.set(mid.x, offsetY + 0.35, mid.z);
+      group.add(sprite);
+
+      return group;
+    }
+
+    // =========================================================================
+    // 4. 3D COMPONENT BUILDERS
+    // =========================================================================
+    function createBatteryCabinet(unitIndex, posX, posZ, facingSign) {
+      const W = state.unitWidth;
+      const D = state.unitDepth;
+      const H = state.unitHeight;
+      const plinthH = 0.12;
+      const bodyH = H - plinthH;
+      const wallT = 0.04;
+
+      const group = new THREE.Group();
+      group.position.set(posX, 0, posZ);
+      if (facingSign < 0) group.rotation.y = Math.PI;
+
+      // Plinth Base
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, plinthH, D - 0.04), materials.cabinetPlinth);
+      plinth.position.y = plinthH / 2;
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      group.add(plinth);
+
+      // Hollow Cabinet Shell (back, left, right, top, bottom) so doors reveal battery racks
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(W, bodyH, wallT), materials.cabinetBody);
+      backWall.position.set(0, plinthH + bodyH / 2, -D / 2 + wallT / 2);
+      backWall.castShadow = true;
+      backWall.receiveShadow = true;
+      group.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, bodyH, D - wallT), materials.cabinetBody);
+      leftWall.position.set(-W / 2 + wallT / 2, plinthH + bodyH / 2, wallT / 2);
+      leftWall.castShadow = true;
+      group.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, bodyH, D - wallT), materials.cabinetBody);
+      rightWall.position.set(W / 2 - wallT / 2, plinthH + bodyH / 2, wallT / 2);
+      rightWall.castShadow = true;
+      group.add(rightWall);
+
+      const topWall = new THREE.Mesh(new THREE.BoxGeometry(W, wallT, D), materials.cabinetBody);
+      topWall.position.set(0, H - wallT / 2, 0);
+      topWall.castShadow = true;
+      group.add(topWall);
+
+      const bottomWall = new THREE.Mesh(new THREE.BoxGeometry(W - wallT * 2, wallT, D - wallT), materials.cabinetInterior);
+      bottomWall.position.set(0, plinthH + wallT / 2, 0);
+      group.add(bottomWall);
+
+      // Internal Battery Rack Modules (stacked vertically)
+      const numModules = Math.max(4, Math.floor((bodyH - 0.25) / 0.28));
+      const modH = (bodyH - 0.24) / numModules - 0.04;
+      for (let m = 0; m < numModules; m++) {
+        const my = plinthH + 0.14 + m * (modH + 0.04) + modH / 2;
+        const mod = new THREE.Mesh(new THREE.BoxGeometry(W - 0.16, modH, D - 0.20), materials.batteryModule);
+        mod.position.set(0, my, -0.02);
+        group.add(mod);
+
+        // Status LED bar on each module
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.02, 0.01), materials.moduleAccent);
+        led.position.set(-W / 2 + 0.20, my, D / 2 - 0.11);
+        group.add(led);
+      }
+
+      // Hinged Double Front Doors
+      const doorW = (W - 0.06) / 2;
+      const doorH = bodyH - 0.06;
+      const doorT = 0.035;
+      const doorZ = D / 2 - doorT / 2;
+
+      // Left Door Pivot
+      const leftDoorPivot = new THREE.Group();
+      leftDoorPivot.position.set(-W / 2 + 0.03, plinthH + 0.03 + doorH / 2, doorZ);
+      const leftDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.01, doorH, doorT), materials.cabinetDoor);
+      leftDoorMesh.position.x = doorW / 2;
+      leftDoorMesh.castShadow = true;
+      leftDoorPivot.add(leftDoorMesh);
+
+      // Louver Vents on Left Door
+      const louverGeo = new THREE.PlaneGeometry(doorW * 0.65, doorH * 0.22);
+      const lVentTop = new THREE.Mesh(louverGeo, materials.louver);
+      lVentTop.position.set(doorW / 2, doorH * 0.26, doorT / 2 + 0.004);
+      const lVentBot = new THREE.Mesh(louverGeo, materials.louver);
+      lVentBot.position.set(doorW / 2, -doorH * 0.28, doorT / 2 + 0.004);
+      leftDoorPivot.add(lVentTop, lVentBot);
+
+      const lHandle = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.16, 0.03), materials.handle);
+      lHandle.position.set(doorW - 0.06, 0, doorT / 2 + 0.015);
+      leftDoorPivot.add(lHandle);
+      group.add(leftDoorPivot);
+
+      // Right Door Pivot
+      const rightDoorPivot = new THREE.Group();
+      rightDoorPivot.position.set(W / 2 - 0.03, plinthH + 0.03 + doorH / 2, doorZ);
+      const rightDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.01, doorH, doorT), materials.cabinetDoor);
+      rightDoorMesh.position.x = -doorW / 2;
+      rightDoorMesh.castShadow = true;
+      rightDoorPivot.add(rightDoorMesh);
+
+      // HMI Screen on Right Door
+      const hmiFrame = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.56, 0.24, 0.02), materials.handle);
+      hmiFrame.position.set(-doorW / 2, doorH * 0.24, doorT / 2 + 0.008);
+      const hmiDisplay = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.48, 0.18, 0.022), materials.hmiScreen);
+      hmiDisplay.position.set(-doorW / 2, doorH * 0.24, doorT / 2 + 0.01);
+      rightDoorPivot.add(hmiFrame, hmiDisplay);
+
+      const rVentBot = new THREE.Mesh(louverGeo, materials.louver);
+      rVentBot.position.set(-doorW / 2, -doorH * 0.28, doorT / 2 + 0.004);
+      rightDoorPivot.add(rVentBot);
+
+      const rHandle = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.16, 0.03), materials.handle);
+      rHandle.position.set(-doorW + 0.06, 0, doorT / 2 + 0.015);
+      rightDoorPivot.add(rHandle);
+      group.add(rightDoorPivot);
+
+      // Invisible Click Hitbox
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(W + 0.04, H + 0.04, D + 0.04),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.position.y = H / 2;
+      hitBox.userData = { type: 'unit', unitId: unitIndex };
+      group.add(hitBox);
+
+      // Selection Highlight Wireframe
+      const outlineGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(W + 0.05, H + 0.05, D + 0.05));
+      const outlineMesh = new THREE.LineSegments(outlineGeo, new THREE.LineBasicMaterial({ color: 0x22c55e, linewidth: 2 }));
+      outlineMesh.position.y = H / 2;
+      outlineMesh.visible = (selectedEntity && selectedEntity.type === 'unit' && selectedEntity.id === unitIndex);
+      group.add(outlineMesh);
+
+      // Floating Unit Label
+      const uLabel = createTextSprite(`UNIT ${unitIndex}`, {
+        bg: '#f8fafc',
+        border: '#334155',
+        color: '#0f172a',
+        fontSize: 28,
+        scaleFactor: 0.0048
+      });
+      uLabel.position.set(posX, H + 0.42, posZ);
+      labelsGroup.add(uLabel);
+
+      const initialOpen = state.openAllDoors ? 1 : 0;
+      leftDoorPivot.rotation.y = -initialOpen * (Math.PI * 0.58);
+      rightDoorPivot.rotation.y = initialOpen * (Math.PI * 0.58);
+
+      return {
+        id: unitIndex,
+        group,
+        leftDoorPivot,
+        rightDoorPivot,
+        hitBox,
+        outlineMesh,
+        isOpen: state.openAllDoors,
+        openProgress: initialOpen,
+        x: posX,
+        z: posZ
+      };
+    }
+
+    // Build Industrial Perimeter Safety Fencing + Double-Leaf Access Gate
+    function buildSafetyFencing(totalLength, totalWidth) {
+      const fh = state.fenceHeight;
+      const halfL = totalLength / 2;
+      const halfW = totalWidth / 2;
+
+      const gateWidth = Math.min(2.40, totalLength * 0.22);
+      const gateCenterX = -halfL + Math.min(2.6, totalLength * 0.16);
+      const gateLeftX = gateCenterX - gateWidth / 2;
+      const gateRightX = gateCenterX + gateWidth / 2;
+
+      function addFenceSpan(x1, z1, x2, z2) {
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        if (len < 0.1) return;
+        const midX = (x1 + x2) / 2;
+        const midZ = (z1 + z2) / 2;
+        const angle = Math.atan2(x2 - x1, z2 - z1);
+
+        const spanGroup = new THREE.Group();
+        spanGroup.position.set(midX, 0, midZ);
+        spanGroup.rotation.y = angle - Math.PI / 2;
+
+        // Intermediate steel posts every ~2.5 m
+        const numBays = Math.max(1, Math.round(len / 2.5));
+        for (let i = 0; i <= numBays; i++) {
+          const px = -len / 2 + (i / numBays) * len;
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, fh, 0.08), materials.fencePost);
+          post.position.set(px, fh / 2, 0);
+          post.castShadow = true;
+          spanGroup.add(post);
+        }
+
+        // Top, Mid & Bottom Horizontal Rails
+        [0.12, fh * 0.52, fh - 0.06].forEach(ry => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.05), materials.fenceRail);
+          rail.position.set(0, ry, 0);
+          spanGroup.add(rail);
+        });
+
+        // Semi-transparent Wire Mesh Sheet
+        const meshTex = textures.wireMesh.clone();
+        meshTex.needsUpdate = true;
+        meshTex.repeat.set(Math.max(1, len * 2.2), Math.max(1, fh * 2.2));
+        const meshMat = new THREE.MeshStandardMaterial({
+          map: meshTex,
+          transparent: true,
+          opacity: 0.78,
+          side: THREE.DoubleSide,
+          roughness: 0.5,
+          metalness: 0.4
+        });
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(len, fh - 0.16), meshMat);
+        panel.position.set(0, fh / 2 + 0.02, 0);
+        spanGroup.add(panel);
+
+        fenceGroup.add(spanGroup);
+      }
+
+      // Rear (-Z), Left (-X), Right (+X) Fences
+      addFenceSpan(-halfL, -halfW, halfL, -halfW);
+      addFenceSpan(-halfL, -halfW, -halfL, halfW);
+      addFenceSpan(halfL, -halfW, halfL, halfW);
+
+      // Front (+Z) Fence Split Around Access Gate
+      addFenceSpan(-halfL, halfW, gateLeftX, halfW);
+      addFenceSpan(gateRightX, halfW, halfL, halfW);
+
+      // Warning Signs on Front Fence
+      const signXPositions = [0, halfL - 1.8];
+      signXPositions.forEach(sx => {
+        if (sx > gateRightX + 0.6 && sx < halfL - 0.6) {
+          const sign = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.48, 0.02), materials.warningSign);
+          sign.position.set(sx, fh * 0.62, halfW + 0.05);
+          fenceGroup.add(sign);
+        }
+      });
+
+      // Double-Leaf Hinged Access Gate
+      const leafW = gateWidth / 2 - 0.03;
+      const leafH = fh - 0.10;
+      const hitBoxes = [];
+
+      function buildGateLeaf(isLeft) {
+        const pivot = new THREE.Group();
+        pivot.position.set(isLeft ? gateLeftX : gateRightX, 0, halfW);
+        const dir = isLeft ? 1 : -1;
+
+        const frameTop = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.06, 0.06), materials.gateFrame);
+        frameTop.position.set(dir * leafW / 2, leafH, 0);
+        const frameBot = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.06, 0.06), materials.gateFrame);
+        frameBot.position.set(dir * leafW / 2, 0.12, 0);
+        const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(0.06, leafH, 0.06), materials.gateFrame);
+        frameOuter.position.set(dir * 0.03, leafH / 2 + 0.06, 0);
+        const frameInner = new THREE.Mesh(new THREE.BoxGeometry(0.06, leafH, 0.06), materials.gateFrame);
+        frameInner.position.set(dir * (leafW - 0.03), leafH / 2 + 0.06, 0);
+
+        const gTex = textures.wireMesh.clone();
+        gTex.needsUpdate = true;
+        gTex.repeat.set(Math.max(1, leafW * 2.2), Math.max(1, leafH * 2.2));
+        const gPanel = new THREE.Mesh(
+          new THREE.PlaneGeometry(leafW - 0.08, leafH - 0.16),
+          new THREE.MeshStandardMaterial({ map: gTex, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+        );
+        gPanel.position.set(dir * leafW / 2, leafH / 2 + 0.06, 0);
+
+        const hb = new THREE.Mesh(
+          new THREE.BoxGeometry(leafW, leafH, 0.25),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hb.position.set(dir * leafW / 2, leafH / 2 + 0.06, 0);
+        hb.userData = { type: 'gate' };
+        hitBoxes.push(hb);
+
+        pivot.add(frameTop, frameBot, frameOuter, frameInner, gPanel, hb);
+        fenceGroup.add(pivot);
+        return pivot;
+      }
+
+      const leftPivot = buildGateLeaf(true);
+      const rightPivot = buildGateLeaf(false);
+
+      fenceGate = {
+        leftPivot,
+        rightPivot,
+        hitBoxes,
+        progress: state.gateOpen ? 1 : 0
+      };
+
+      const maxAngle = Math.PI * 0.52;
+      leftPivot.rotation.y = fenceGate.progress * maxAngle;
+      rightPivot.rotation.y = -fenceGate.progress * maxAngle;
+    }
+
+    // Build Overhead Cable Ladder Tray & Support Stanchions
+    function buildOverheadCableTray(rowZList, rowLength) {
+      const trayY = state.unitHeight + 0.55;
+      const trayW = 0.40;
+      const trayLen = rowLength + 0.8;
+
+      rowZList.forEach(rowZ => {
+        const trayZ = rowZ - 0.25;
+
+        // Two longitudinal rails
+        [-trayW / 2, trayW / 2].forEach(dz => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(trayLen, 0.07, 0.04), materials.trayMetal);
+          rail.position.set(0, trayY, trayZ + dz);
+          rail.castShadow = true;
+          trayGroup.add(rail);
+        });
+
+        // Ladder rungs every 0.45 m
+        const numRungs = Math.max(4, Math.floor(trayLen / 0.45));
+        for (let r = 0; r <= numRungs; r++) {
+          const rx = -trayLen / 2 + (r / numRungs) * trayLen;
+          const rung = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, trayW), materials.trayMetal);
+          rung.position.set(rx, trayY - 0.015, trayZ);
+          trayGroup.add(rung);
+        }
+
+        // Steel Support Stanchions anchored to concrete pad
+        const numStanchions = Math.max(2, Math.ceil(trayLen / 5.5) + 1);
+        for (let s = 0; s < numStanchions; s++) {
+          const sx = -trayLen / 2 + (s / (numStanchions - 1)) * trayLen;
+          const postZ = trayZ - 0.35;
+          const stanchion = new THREE.Mesh(new THREE.BoxGeometry(0.08, trayY + 0.1, 0.08), materials.stanchion);
+          stanchion.position.set(sx, (trayY + 0.1) / 2, postZ);
+          stanchion.castShadow = true;
+          trayGroup.add(stanchion);
+
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.65), materials.stanchion);
+          arm.position.set(sx, trayY - 0.05, postZ + 0.30);
+          trayGroup.add(arm);
+        }
+      });
+
+      // Vertical Drop Conduits into Each Battery Cabinet
+      cabinetObjects.forEach(cab => {
+        const dropH = trayY - state.unitHeight;
+        [-0.14, 0, 0.14].forEach(dx => {
+          const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, dropH, 8), materials.conduit);
+          conduit.position.set(cab.x + dx, state.unitHeight + dropH / 2, cab.z - 0.25);
+          trayGroup.add(conduit);
+        });
+      });
+    }
+
+    // Build Overhead Mono-Pitch Shade + End U-Tube Rainwater Gutter
+    function buildOverheadShadeAndGutter(totalLength, totalWidth) {
+      const roofOverhang = 0.55;
+      const roofL = totalLength + roofOverhang * 2;
+      const roofW = totalWidth + roofOverhang * 2;
+
+      const frontH = Math.max(state.unitHeight + 2.20, state.fenceHeight + 1.40, 4.20);
+      const rearH = frontH - 0.70; // Mono-pitch slope downward toward rear (-Z)
+      const midH = (frontH + rearH) / 2;
+      const slopeAngle = Math.atan2(frontH - rearH, roofW);
+      const slopedW = Math.hypot(roofW, frontH - rearH);
+
+      // 1. Structural Steel Support Columns along Front & Rear Perimeter
+      const colSpan = Math.max(2, Math.ceil(totalLength / 5.5) + 1);
+      const halfL = totalLength / 2 - 0.12;
+      const halfW = totalWidth / 2 - 0.12;
+
+      for (let i = 0; i < colSpan; i++) {
+        const cx = -halfL + (i / (colSpan - 1)) * (halfL * 2);
+
+        // Front column (+Z)
+        const fCol = new THREE.Mesh(new THREE.BoxGeometry(0.14, frontH, 0.14), materials.shadeColumn);
+        fCol.position.set(cx, frontH / 2, halfW);
+        fCol.castShadow = true;
+        shadeGroup.add(fCol);
+
+        // Rear column (-Z)
+        const rCol = new THREE.Mesh(new THREE.BoxGeometry(0.14, rearH, 0.14), materials.shadeColumn);
+        rCol.position.set(cx, rearH / 2, -halfW);
+        rCol.castShadow = true;
+        shadeGroup.add(rCol);
+
+        // Sloped Roof Rafter Beam connecting front & rear columns
+        const rafter = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, slopedW - 0.1), materials.shadeColumn);
+        rafter.position.set(cx, midH - 0.08, 0);
+        rafter.rotation.x = -slopeAngle;
+        shadeGroup.add(rafter);
+      }
+
+      // 2. Longitudinal Purlins
+      const numPurlins = 5;
+      for (let p = 0; p < numPurlins; p++) {
+        const frac = p / (numPurlins - 1);
+        const pz = -roofW / 2 + 0.25 + frac * (roofW - 0.5);
+        const py = rearH + frac * (frontH - rearH) - 0.02;
+        const purlin = new THREE.Mesh(new THREE.BoxGeometry(roofL, 0.07, 0.07), materials.shadePurlin);
+        purlin.position.set(0, py, pz);
+        shadeGroup.add(purlin);
+      }
+
+      // 3. Sloped Corrugated Metal Roof Sheet
+      const roofTex = textures.corrugated.clone();
+      roofTex.needsUpdate = true;
+      roofTex.repeat.set(Math.max(4, roofL * 1.4), Math.max(2, roofW * 0.5));
+      const roofMat = new THREE.MeshStandardMaterial({
+        map: roofTex,
+        roughness: 0.4,
+        metalness: 0.55,
+        side: THREE.DoubleSide
+      });
+      const roofSheet = new THREE.Mesh(new THREE.BoxGeometry(roofL, 0.04, slopedW), roofMat);
+      roofSheet.position.set(0, midH + 0.03, 0);
+      roofSheet.rotation.x = -slopeAngle;
+      roofSheet.castShadow = true;
+      roofSheet.receiveShadow = true;
+      shadeGroup.add(roofSheet);
+
+      // 4. Continuous End U-Tube Rainwater Gutter along Lower Rear Eave (-Z)
+      const gutterZ = -roofW / 2 - 0.04;
+      const gutterY = rearH - 0.02;
+      const gutterR = 0.11;
+
+      // Open-top U-channel (thetaStart = PI, thetaLength = PI opens upward after rotation.z = PI/2)
+      const uTubeGeo = new THREE.CylinderGeometry(gutterR, gutterR, roofL, 18, 1, true, Math.PI, Math.PI);
+      const uTube = new THREE.Mesh(uTubeGeo, materials.gutterMetal);
+      uTube.rotation.z = Math.PI / 2;
+      uTube.position.set(0, gutterY, gutterZ);
+      uTube.castShadow = true;
+      shadeGroup.add(uTube);
+
+      // Left & Right End-Caps on U-Tube
+      const capGeo = new THREE.CircleGeometry(gutterR, 14, Math.PI, Math.PI);
+      const leftCap = new THREE.Mesh(capGeo, materials.gutterMetal);
+      leftCap.rotation.y = -Math.PI / 2;
+      leftCap.position.set(-roofL / 2, gutterY, gutterZ);
+      const rightCap = new THREE.Mesh(capGeo, materials.gutterMetal);
+      rightCap.rotation.y = Math.PI / 2;
+      rightCap.position.set(roofL / 2, gutterY, gutterZ);
+      shadeGroup.add(leftCap, rightCap);
+
+      // Gutter Support Brackets
+      for (let b = 0; b < colSpan; b++) {
+        const bx = -halfL + (b / (colSpan - 1)) * (halfL * 2);
+        const brk = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.24), materials.shadeColumn);
+        brk.position.set(bx, gutterY - gutterR - 0.02, gutterZ + 0.12);
+        shadeGroup.add(brk);
+      }
+
+      // Label for U-Tube Gutter
+      const gutterLabel = createTextSprite('END U-TUBE RAINWATER GUTTER', {
+        bg: '#f0f9ff',
+        border: '#0284c7',
+        color: '#0369a1',
+        fontSize: 26,
+        scaleFactor: 0.0052
+      });
+      gutterLabel.position.set(0, gutterY + 0.35, gutterZ - 0.15);
+      labelsGroup.add(gutterLabel);
+
+      return { gutterY: gutterY - gutterR, gutterZ, roofRightX: roofL / 2 - 0.08 };
+    }
+
+    // Build External 5,000 L Rainwater Storage Tank Outside Right Fence + Downspout
+    function buildRainwaterTank(totalLength, totalWidth, gutterInfo) {
+      const tankRadius = 0.95;
+      const tankHeight = 2.15;
+      const plinthH = 0.20;
+      const tankX = totalLength / 2 + 1.85;
+      const tankZ = -totalWidth / 2 + 1.15;
+
+      const tGroup = new THREE.Group();
+      tGroup.position.set(tankX, 0, tankZ);
+
+      // Concrete Plinth
+      const plinth = new THREE.Mesh(
+        new THREE.BoxGeometry(tankRadius * 2 + 0.35, plinthH, tankRadius * 2 + 0.35),
+        new THREE.MeshStandardMaterial({ map: textures.concrete, roughness: 0.85 })
+      );
+      plinth.position.y = plinthH / 2 - 0.16;
+      plinth.receiveShadow = true;
+      tGroup.add(plinth);
+
+      // Main Cylindrical HDPE Tank Body
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(tankRadius, tankRadius, tankHeight, 32), materials.tankBody);
+      body.position.y = plinthH - 0.16 + tankHeight / 2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      tGroup.add(body);
+
+      // Horizontal Structural Ribs
+      for (let r = 1; r <= 4; r++) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(tankRadius + 0.015, 0.025, 10, 32), materials.tankBody);
+        rib.rotation.x = Math.PI / 2;
+        rib.position.y = plinthH - 0.16 + (r / 5) * tankHeight;
+        tGroup.add(rib);
+      }
+
+      // Top Manhole Lid
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 0.10, 20), materials.tankDark);
+      lid.position.set(0.25, plinthH - 0.16 + tankHeight + 0.05, 0.15);
+      tGroup.add(lid);
+
+      // Translucent External Water Level Gauge
+      const gaugeBg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, tankHeight * 0.78, 12), materials.pvcPipe);
+      gaugeBg.position.set(0, plinthH - 0.16 + tankHeight * 0.5, tankRadius + 0.04);
+      tGroup.add(gaugeBg);
+      const gaugeWater = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, tankHeight * 0.52, 12), materials.waterLevel);
+      gaugeWater.position.set(0, plinthH - 0.16 + tankHeight * 0.36, tankRadius + 0.04);
+      tGroup.add(gaugeWater);
+
+      // Bottom Drain / Outlet Pipe & Red Ball Valve
+      const outlet = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.45, 12), materials.pvcPipe);
+      outlet.rotation.z = Math.PI / 2;
+      outlet.position.set(tankRadius + 0.20, plinthH - 0.16 + 0.22, 0);
+      tGroup.add(outlet);
+      const valve = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.04), materials.valveRed);
+      valve.position.set(tankRadius + 0.32, plinthH - 0.16 + 0.28, 0);
+      tGroup.add(valve);
+
+      // Top Overflow Pipe
+      const overflow = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 10), materials.pvcPipe);
+      overflow.rotation.z = Math.PI / 2;
+      overflow.position.set(tankRadius + 0.15, plinthH - 0.16 + tankHeight - 0.18, -0.2);
+      tGroup.add(overflow);
+
+      // Clickable Hitbox
+      const hb = new THREE.Mesh(
+        new THREE.CylinderGeometry(tankRadius + 0.06, tankRadius + 0.06, tankHeight + 0.2, 16),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hb.position.y = plinthH - 0.16 + tankHeight / 2;
+      hb.userData = { type: 'tank', id: 'TANK-1' };
+      tGroup.add(hb);
+      tankHitBox = hb;
+
+      tankGroup.add(tGroup);
+
+      // Downspout Pipe connecting U-Tube Gutter Right End to Tank Top Inlet
+      const inletY = plinthH - 0.16 + tankHeight;
+      const pipePts = [
+        new THREE.Vector3(gutterInfo.roofRightX, gutterInfo.gutterY - 0.05, gutterInfo.gutterZ),
+        new THREE.Vector3(tankX, gutterInfo.gutterY - 0.18, gutterInfo.gutterZ),
+        new THREE.Vector3(tankX, gutterInfo.gutterY - 0.25, tankZ - 0.25),
+        new THREE.Vector3(tankX, inletY - 0.04, tankZ - 0.25)
+      ];
+      const pipeCurve = new THREE.CatmullRomCurve3(pipePts, false, 'catmullrom', 0.08);
+      const pipeMesh = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 32, 0.055, 12, false), materials.pvcPipe);
+      pipeMesh.castShadow = true;
+      tankGroup.add(pipeMesh);
+
+      // 3D Label for Rainwater Tank
+      const tankLabel = createTextSprite('RAINWATER TANK - 5000 L', {
+        bg: '#f0fdf4',
+        border: '#15803d',
+        color: '#14532d',
+        fontSize: 30,
+        scaleFactor: 0.0056
+      });
+      tankLabel.position.set(tankX, inletY + 0.65, tankZ);
+      labelsGroup.add(tankLabel);
+    }
+
+    // Build Individual Ground-Level Earth Pit Behind Each Unit + Copper Earthing Strip
+    function createEarthPit(unitIndex, posX, pitZ, stripStartZ) {
+      const pitSize = 0.56;
+      const group = new THREE.Group();
+      group.position.set(posX, 0, pitZ);
+
+      // Flush Outer Chamber Frame (at ground/pad elevation y = 0)
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(pitSize, 0.05, pitSize), materials.pitFrame);
+      frame.position.y = -0.015;
+      frame.receiveShadow = true;
+      group.add(frame);
+
+      // Dark Charcoal / Bentonite Backfill Chamber Interior
+      const chamber = new THREE.Mesh(new THREE.BoxGeometry(pitSize - 0.09, 0.02, pitSize - 0.09), materials.charcoal);
+      chamber.position.y = 0.002;
+      group.add(chamber);
+
+      // Internal Copper Earth Electrode Rod & Bolted Test Link Clamp
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.09, 14), materials.copperStrip);
+      rod.position.set(0, 0.025, 0);
+      group.add(rod);
+      const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.06), materials.copperStrip);
+      clamp.position.set(0, 0.045, 0);
+      group.add(clamp);
+
+      // Removable Inspection Cover Lid with Ground Symbol & EP-N Tag
+      const lidTex = createEarthLidTexture(`EP-${unitIndex}`);
+      const lidMat = new THREE.MeshStandardMaterial({ map: lidTex, roughness: 0.55, metalness: 0.15 });
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(pitSize - 0.06, 0.035, pitSize - 0.06), lidMat);
+      lid.position.y = 0.022;
+      lid.castShadow = true;
+      group.add(lid);
+
+      // Copper Earthing Flat Strip connecting Unit Rear Terminal -> Earth Pit
+      const stripLen = Math.abs(stripStartZ - pitZ);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, stripLen), materials.copperStrip);
+      strip.position.set(0, 0.012, (stripStartZ - pitZ) / 2);
+      group.add(strip);
+
+      // Vertical Riser Strip up to Battery Unit Rear Earthing Stud
+      const riser = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.28, 0.012), materials.copperStrip);
+      riser.position.set(0, 0.14, stripStartZ - pitZ);
+      group.add(riser);
+
+      // Clickable Hitbox
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(pitSize + 0.1, 0.25, pitSize + 0.1),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.position.y = 0.08;
+      hitBox.userData = { type: 'pit', id: unitIndex };
+      group.add(hitBox);
+
+      // Selection Highlight Outline
+      const outline = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(pitSize + 0.06, 0.12, pitSize + 0.06)),
+        new THREE.LineBasicMaterial({ color: 0xf59e0b })
+      );
+      outline.position.y = 0.05;
+      outline.visible = (selectedEntity && selectedEntity.type === 'pit' && selectedEntity.id === unitIndex);
+      group.add(outline);
+
+      // Floating Label (EP-1 ... EP-8)
+      const pLabel = createTextSprite(`EP-${unitIndex}`, {
+        bg: '#fefce8',
+        border: '#d97706',
+        color: '#92400e',
+        fontSize: 24,
+        scaleFactor: 0.0042
+      });
+      pLabel.position.set(posX, 0.34, pitZ);
+      labelsGroup.add(pLabel);
+
+      earthPitsGroup.add(group);
+
+      const initialOpen = state.openPitCovers ? 1 : 0;
+      lid.position.x = initialOpen * 0.42;
+
+      return {
+        id: unitIndex,
+        group,
+        lid,
+        hitBox,
+        outline,
+        isOpen: state.openPitCovers,
+        openProgress: initialOpen,
+        x: posX,
+        z: pitZ
+      };
+    }
+
+    // =========================================================================
+    // 5. PARAMETRIC LAYOUT CALCULATION & SCENE REBUILD
+    // =========================================================================
+    function getLayoutMetrics() {
+      const rows = state.layoutMode === '2row' ? 2 : 1;
+      const unitsPerRow = rows === 2 ? Math.ceil(state.numUnits / 2) : state.numUnits;
+      const rowLength = unitsPerRow * state.unitWidth + Math.max(0, unitsPerRow - 1) * state.interGap;
+      const totalLength = rowLength + state.perimeter * 2;
+      const totalWidth = rows === 2
+        ? (2 * state.unitDepth) + state.centerAisle + (state.perimeter * 2)
+        : state.unitDepth + (state.perimeter * 2);
+      const totalArea = totalLength * totalWidth;
+      const fencePerimeter = 2 * (totalLength + totalWidth);
+      return { rows, unitsPerRow, rowLength, totalLength, totalWidth, totalArea, fencePerimeter };
+    }
+
+    function rebuildScene() {
+      clearGroup(padGroup);
+      clearGroup(fenceGroup);
+      clearGroup(trayGroup);
+      clearGroup(zonesGroup);
+      clearGroup(labelsGroup);
+      clearGroup(cabinetsGroup);
+      clearGroup(shadeGroup);
+      clearGroup(tankGroup);
+      clearGroup(earthPitsGroup);
+      cabinetObjects = [];
+      earthPitObjects = [];
+      tankHitBox = null;
+      fenceGate = null;
+
+      const { rows, unitsPerRow, rowLength, totalLength, totalWidth, totalArea, fencePerimeter } = getLayoutMetrics();
+
+      // --- A. CONCRETE PAD ---
+      const padTex = textures.concrete.clone();
+      padTex.needsUpdate = true;
+      padTex.repeat.set(Math.max(2, totalLength / 2), Math.max(2, totalWidth / 2));
+      const padMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(totalLength + 0.4, 0.16, totalWidth + 0.4),
+        new THREE.MeshStandardMaterial({ map: padTex, roughness: 0.85, metalness: 0.05 })
+      );
+      padMesh.position.y = -0.08;
+      padMesh.receiveShadow = true;
+      padGroup.add(padMesh);
+
+      // --- B. CLEARANCE ZONE & HAZARD BORDER ---
+      const clearPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(totalLength - 0.12, totalWidth - 0.12),
+        new THREE.MeshStandardMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.55, roughness: 0.9 })
+      );
+      clearPlane.rotation.x = -Math.PI / 2;
+      clearPlane.position.y = 0.004;
+      zonesGroup.add(clearPlane);
+
+      const stripeW = 0.12;
+      const hTexLong = textures.hazard.clone();
+      hTexLong.needsUpdate = true;
+      hTexLong.repeat.set(Math.max(4, totalLength * 1.6), 1);
+      const hMatLong = new THREE.MeshStandardMaterial({ map: hTexLong, roughness: 0.7 });
+
+      [-1, 1].forEach(side => {
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(totalLength - 0.16, stripeW), hMatLong);
+        bar.rotation.x = -Math.PI / 2;
+        bar.position.set(0, 0.008, side * (totalWidth / 2 - 0.16));
+        zonesGroup.add(bar);
+      });
+
+      const hTexShort = textures.hazard.clone();
+      hTexShort.needsUpdate = true;
+      hTexShort.repeat.set(Math.max(2, totalWidth * 1.6), 1);
+      const hMatShort = new THREE.MeshStandardMaterial({ map: hTexShort, roughness: 0.7 });
+
+      [-1, 1].forEach(side => {
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(totalWidth - 0.16, stripeW), hMatShort);
+        bar.rotation.x = -Math.PI / 2;
+        bar.rotation.z = Math.PI / 2;
+        bar.position.set(side * (totalLength / 2 - 0.16), 0.008, 0);
+        zonesGroup.add(bar);
+      });
+
+      // --- C. INDUSTRIAL SAFETY FENCING + ANIMATED GATE ---
+      buildSafetyFencing(totalLength, totalWidth);
+
+      // --- C2. OVERHEAD WEATHER SHADE, END U-TUBE GUTTER & RAINWATER TANK ---
+      const gutterInfo = buildOverheadShadeAndGutter(totalLength, totalWidth);
+      buildRainwaterTank(totalLength, totalWidth, gutterInfo);
+
+      // --- D. BATTERY CABINETS + INDIVIDUAL FLUSH EARTH PITS ---
+      const rowZList = rows === 2
+        ? [-(state.centerAisle / 2 + state.unitDepth / 2), (state.centerAisle / 2 + state.unitDepth / 2)]
+        : [0];
+
+      let unitCounter = 0;
+      for (let r = 0; r < rows; r++) {
+        const rowZ = rowZList[r];
+        const unitsInThisRow = (r === 0) ? unitsPerRow : (state.numUnits - unitsPerRow);
+        const thisRowLen = unitsInThisRow * state.unitWidth + Math.max(0, unitsInThisRow - 1) * state.interGap;
+        const startX = -thisRowLen / 2 + state.unitWidth / 2;
+        const facingSign = (rows === 2 && r === 1) ? -1 : 1;
+
+        for (let i = 0; i < unitsInThisRow; i++) {
+          unitCounter++;
+          const posX = startX + i * (state.unitWidth + state.interGap);
+          const cab = createBatteryCabinet(unitCounter, posX, rowZ, facingSign);
+          cabinetsGroup.add(cab.group);
+          cabinetObjects.push(cab);
+
+          // Individual Flush Ground-Level Earth Pit Behind Each Unit
+          const rearDir = -facingSign;
+          const stripStartZ = rowZ + rearDir * (state.unitDepth / 2);
+          const pitOffset = Math.min(state.perimeter * 0.55, 1.05);
+          const pitZ = stripStartZ + rearDir * pitOffset;
+          const pitObj = createEarthPit(unitCounter, posX, pitZ, stripStartZ);
+          earthPitObjects.push(pitObj);
+        }
+      }
+
+      // --- E. OVERHEAD CABLE LADDER TRAY ---
+      buildOverheadCableTray(rowZList, rowLength);
+
+      // --- F. METRIC DIMENSION LINES ---
+      labelsGroup.add(
+        createDimensionLine(
+          { x: -totalLength / 2, z: totalWidth / 2 + 1.05 },
+          { x: totalLength / 2, z: totalWidth / 2 + 1.05 },
+          `TOTAL LENGTH: ${totalLength.toFixed(2)} m`
+        )
+      );
+      labelsGroup.add(
+        createDimensionLine(
+          { x: -totalLength / 2 - 1.05, z: -totalWidth / 2 },
+          { x: -totalLength / 2 - 1.05, z: totalWidth / 2 },
+          `TOTAL WIDTH: ${totalWidth.toFixed(2)} m`
+        )
+      );
+
+      // Show Inter-Panel Gap Dimension between Unit 1 and Unit 2
+      if (cabinetObjects.length >= 2 && state.interGap > 0.01) {
+        const u1 = cabinetObjects[0];
+        const u2 = cabinetObjects[1];
+        if (Math.abs(u1.z - u2.z) < 0.01) {
+          labelsGroup.add(
+            createDimensionLine(
+              { x: u1.x + state.unitWidth / 2, z: u1.z + state.unitDepth / 2 + 0.35 },
+              { x: u2.x - state.unitWidth / 2, z: u2.z + state.unitDepth / 2 + 0.35 },
+              `GAP: ${state.interGap.toFixed(2)} m`
+            )
+          );
+        }
+      }
+
+      // Apply Visibility Toggles
+      shadeGroup.visible = state.showShade;
+      tankGroup.visible = state.showTank;
+      earthPitsGroup.visible = state.showEarthPits;
+      fenceGroup.visible = state.showFence;
+      trayGroup.visible = state.showTray;
+      zonesGroup.visible = state.showZones;
+      labelsGroup.visible = state.showLabels;
+
+      // Update Top HUD Bar
+      document.getElementById('stat-length').textContent = `${totalLength.toFixed(2)} m`;
+      document.getElementById('stat-width').textContent = `${totalWidth.toFixed(2)} m`;
+      document.getElementById('stat-area').textContent = `${totalArea.toFixed(2)} m²`;
+      document.getElementById('stat-perimeter').textContent = `${fencePerimeter.toFixed(2)} m`;
+      document.getElementById('stat-pits').textContent = `${state.numUnits} Nos`;
+      document.getElementById('header-subtitle').textContent =
+        `${rows} ${rows === 1 ? 'Row' : 'Rows'} × ${state.numUnits} Units • Fenced Shade & Earth Pits`;
+
+      if (selectedEntity) {
+        refreshInspector();
+      }
+    }
+
+    // =========================================================================
+    // 6. CAMERA PRESETS & SMOOTH TRANSITIONS
+    // =========================================================================
+    function moveCameraTo(preset) {
+      const { totalLength, totalWidth } = getLayoutMetrics();
+      const maxDim = Math.max(totalLength, totalWidth, 12);
+      let pos = new THREE.Vector3();
+      const target = new THREE.Vector3(0, 1.0, 0);
+
+      switch (preset) {
+        case 'top':
+          pos = new THREE.Vector3(0, maxDim * 1.05, 0.01);
+          target.set(0, 0, 0);
+          break;
+        case 'front':
+          pos = new THREE.Vector3(0, state.unitHeight * 1.2, maxDim * 0.85);
+          break;
+        case 'rear':
+          pos = new THREE.Vector3(0, state.unitHeight * 1.4, -maxDim * 0.72);
+          target.set(0, 0.3, -totalWidth * 0.35);
+          break;
+        case 'side':
+          pos = new THREE.Vector3(maxDim * 0.72, state.unitHeight * 1.5, maxDim * 0.18);
+          target.set(totalLength * 0.35, 1.4, 0);
+          break;
+        case 'iso':
+        case 'reset':
+        default:
+          pos = new THREE.Vector3(maxDim * 0.56, maxDim * 0.44, maxDim * 0.62);
+          break;
+      }
+
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: pos,
+        startTarget: controls.target.clone(),
+        endTarget: target,
+        t: 0
+      };
+
+      // Highlight active camera button
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        const isMatch = btn.dataset.cam === (preset === 'reset' ? 'iso' : preset);
+        btn.classList.toggle('bg-green-500', isMatch);
+        btn.classList.toggle('text-white', isMatch);
+        btn.classList.toggle('shadow-sm', isMatch);
+        btn.classList.toggle('text-slate-600', !isMatch);
+      });
+    }
+
+    // =========================================================================
+    // 7. INTERACTIVE SELECTION (CABINETS, EARTH PITS, TANK & FENCE GATE)
+    // =========================================================================
+    function refreshInspector() {
+      const card = document.getElementById('unit-inspector');
+      const actionBtn = document.getElementById('insp-toggle-door');
+      if (!selectedEntity) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      card.classList.remove('hidden');
+      if (selectedEntity.type === 'unit') {
+        const cab = cabinetObjects.find(c => c.id === selectedEntity.id);
+        if (!cab) return closeInspector();
+        document.getElementById('insp-title').textContent = `UNIT ${cab.id} Selected`;
+        document.getElementById('insp-label-1').textContent = 'Dimensions (W×D×H)';
+        document.getElementById('insp-dims').textContent =
+          `${state.unitWidth.toFixed(2)} × ${state.unitDepth.toFixed(2)} × ${state.unitHeight.toFixed(2)} m`;
+        document.getElementById('insp-label-2').textContent = 'Center Coord (X, Z)';
+        document.getElementById('insp-pos').textContent = `${cab.x.toFixed(2)} m, ${cab.z.toFixed(2)} m`;
+        document.getElementById('insp-label-3').textContent = 'Dedicated Earth Pit';
+        document.getElementById('insp-extra').textContent = `EP-${cab.id} (Copper Strip)`;
+        actionBtn.classList.remove('hidden');
+        document.getElementById('insp-door-label').textContent =
+          cab.isOpen ? 'Close Cabinet Doors' : 'Open Cabinet Doors';
+      } else if (selectedEntity.type === 'pit') {
+        const pit = earthPitObjects.find(p => p.id === selectedEntity.id);
+        if (!pit) return closeInspector();
+        document.getElementById('insp-title').textContent = `EARTH PIT EP-${pit.id}`;
+        document.getElementById('insp-label-1').textContent = 'Chamber Elevation';
+        document.getElementById('insp-dims').textContent = '0.00 m (Flush Ground)';
+        document.getElementById('insp-label-2').textContent = 'Pit Coord (X, Z)';
+        document.getElementById('insp-pos').textContent = `${pit.x.toFixed(2)} m, ${pit.z.toFixed(2)} m`;
+        document.getElementById('insp-label-3').textContent = 'Electrode & Backfill';
+        document.getElementById('insp-extra').textContent = 'Copper Rod + Bentonite';
+        actionBtn.classList.remove('hidden');
+        document.getElementById('insp-door-label').textContent =
+          pit.isOpen ? 'Close Inspection Cover' : 'Open Inspection Cover';
+      } else if (selectedEntity.type === 'tank') {
+        document.getElementById('insp-title').textContent = 'RAINWATER STORAGE TANK';
+        document.getElementById('insp-label-1').textContent = 'Nominal Capacity';
+        document.getElementById('insp-dims').textContent = '5,000 Litres (HDPE)';
+        document.getElementById('insp-label-2').textContent = 'Placement';
+        document.getElementById('insp-pos').textContent = 'Outside Right Fence';
+        document.getElementById('insp-label-3').textContent = 'Inlet Feed';
+        document.getElementById('insp-extra').textContent = 'Roof End U-Tube Gutter';
+        actionBtn.classList.add('hidden');
+      }
+    }
+
+    function clearSelectionHighlights() {
+      cabinetObjects.forEach(c => { c.outlineMesh.visible = false; });
+      earthPitObjects.forEach(p => { p.outline.visible = false; });
+    }
+
+    function selectUnit(unitId) {
+      clearSelectionHighlights();
+      selectedEntity = { type: 'unit', id: unitId };
+      const cab = cabinetObjects.find(c => c.id === unitId);
+      if (cab) {
+        cab.outlineMesh.visible = true;
+        cab.isOpen = !cab.isOpen;
+        refreshInspector();
+      }
+    }
+
+    function selectEarthPit(pitId) {
+      clearSelectionHighlights();
+      selectedEntity = { type: 'pit', id: pitId };
+      const pit = earthPitObjects.find(p => p.id === pitId);
+      if (pit) {
+        pit.outline.visible = true;
+        pit.isOpen = !pit.isOpen;
+        refreshInspector();
+      }
+    }
+
+    function closeInspector() {
+      selectedEntity = null;
+      clearSelectionHighlights();
+      document.getElementById('unit-inspector').classList.add('hidden');
+    }
+
+    function onCanvasPointerDown(e) {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    }
+
+    function onCanvasPointerUp(e) {
+      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 5) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const targets = cabinetObjects.map(c => c.hitBox);
+      if (state.showEarthPits) targets.push(...earthPitObjects.map(p => p.hitBox));
+      if (state.showTank && tankHitBox) targets.push(tankHitBox);
+      if (fenceGate && state.showFence) targets.push(...fenceGate.hitBoxes);
+
+      const intersects = raycaster.intersectObjects(targets, false);
+      if (intersects.length > 0) {
+        const data = intersects[0].object.userData;
+        if (data.type === 'unit') {
+          selectUnit(data.unitId);
+        } else if (data.type === 'pit') {
+          selectEarthPit(data.id);
+        } else if (data.type === 'tank') {
+          clearSelectionHighlights();
+          selectedEntity = { type: 'tank', id: 'TANK-1' };
+          refreshInspector();
+        } else if (data.type === 'gate') {
+          state.gateOpen = !state.gateOpen;
+          document.getElementById('toggle-gate').checked = state.gateOpen;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. UI EVENT BINDINGS
+    // =========================================================================
+    function setLayoutMode(mode) {
+      state.layoutMode = mode;
+      const btn1 = document.getElementById('mode-1row');
+      const btn2 = document.getElementById('mode-2row');
+      const aisleCtrl = document.getElementById('aisle-control');
+
+      if (mode === '1row') {
+        btn1.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-white text-green-700 shadow-sm transition';
+        btn2.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        aisleCtrl.classList.add('hidden');
+      } else {
+        btn2.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-white text-green-700 shadow-sm transition';
+        btn1.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        aisleCtrl.classList.remove('hidden');
+      }
+      rebuildScene();
+    }
+
+    function setupUI() {
+      // Sidebar Collapse
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+        document.getElementById('control-sidebar').classList.toggle('hidden');
+      });
+
+      // Layout Mode
+      document.getElementById('mode-1row').addEventListener('click', () => setLayoutMode('1row'));
+      document.getElementById('mode-2row').addEventListener('click', () => setLayoutMode('2row'));
+
+      // Sliders
+      document.getElementById('input-units').addEventListener('input', e => {
+        state.numUnits = parseInt(e.target.value, 10);
+        document.getElementById('val-units').textContent = state.numUnits;
+        rebuildScene();
+      });
+
+      document.getElementById('btn-swap-orient').addEventListener('click', () => {
+        const tmp = state.unitWidth;
+        state.unitWidth = state.unitDepth;
+        state.unitDepth = tmp;
+        document.getElementById('val-orient').textContent =
+          `${state.unitWidth.toFixed(2)} m × ${state.unitDepth.toFixed(2)} m`;
+        rebuildScene();
+      });
+
+      document.getElementById('input-gap').addEventListener('input', e => {
+        state.interGap = parseFloat(e.target.value);
+        document.getElementById('val-gap').textContent = `${state.interGap.toFixed(2)} m`;
+        rebuildScene();
+      });
+
+      document.getElementById('input-clear').addEventListener('input', e => {
+        state.perimeter = parseFloat(e.target.value);
+        document.getElementById('val-clear').textContent = `${state.perimeter.toFixed(2)} m`;
+        rebuildScene();
+      });
+
+      document.getElementById('input-aisle').addEventListener('input', e => {
+        state.centerAisle = parseFloat(e.target.value);
+        document.getElementById('val-aisle').textContent = `${state.centerAisle.toFixed(2)} m`;
+        rebuildScene();
+      });
+
+      document.getElementById('input-height').addEventListener('input', e => {
+        state.unitHeight = parseFloat(e.target.value);
+        document.getElementById('val-height').textContent = `${state.unitHeight.toFixed(2)} m`;
+        rebuildScene();
+      });
+
+      document.getElementById('input-fence-h').addEventListener('input', e => {
+        state.fenceHeight = parseFloat(e.target.value);
+        document.getElementById('val-fence-h').textContent = `${state.fenceHeight.toFixed(2)} m`;
+        rebuildScene();
+      });
+
+      // Visibility & Action Checkboxes
+      document.getElementById('toggle-shade').addEventListener('change', e => {
+        state.showShade = e.target.checked;
+        shadeGroup.visible = state.showShade;
+      });
+      document.getElementById('toggle-tank').addEventListener('change', e => {
+        state.showTank = e.target.checked;
+        tankGroup.visible = state.showTank;
+      });
+      document.getElementById('toggle-earthpits').addEventListener('change', e => {
+        state.showEarthPits = e.target.checked;
+        earthPitsGroup.visible = state.showEarthPits;
+      });
+      document.getElementById('toggle-pit-covers').addEventListener('change', e => {
+        state.openPitCovers = e.target.checked;
+        earthPitObjects.forEach(p => { p.isOpen = state.openPitCovers; });
+        if (selectedEntity && selectedEntity.type === 'pit') refreshInspector();
+      });
+      document.getElementById('toggle-fence').addEventListener('change', e => {
+        state.showFence = e.target.checked;
+        fenceGroup.visible = state.showFence;
+      });
+      document.getElementById('toggle-gate').addEventListener('change', e => {
+        state.gateOpen = e.target.checked;
+      });
+      document.getElementById('toggle-all-doors').addEventListener('change', e => {
+        state.openAllDoors = e.target.checked;
+        cabinetObjects.forEach(c => { c.isOpen = state.openAllDoors; });
+        if (selectedEntity && selectedEntity.type === 'unit') refreshInspector();
+      });
+      document.getElementById('toggle-tray').addEventListener('change', e => {
+        state.showTray = e.target.checked;
+        trayGroup.visible = state.showTray;
+      });
+      document.getElementById('toggle-zones').addEventListener('change', e => {
+        state.showZones = e.target.checked;
+        zonesGroup.visible = state.showZones;
+      });
+      document.getElementById('toggle-labels').addEventListener('change', e => {
+        state.showLabels = e.target.checked;
+        labelsGroup.visible = state.showLabels;
+      });
+
+      // Inspector
+      document.getElementById('insp-close').addEventListener('click', closeInspector);
+      document.getElementById('insp-toggle-door').addEventListener('click', () => {
+        if (!selectedEntity) return;
+        if (selectedEntity.type === 'unit') {
+          const cab = cabinetObjects.find(c => c.id === selectedEntity.id);
+          if (cab) {
+            cab.isOpen = !cab.isOpen;
+            refreshInspector();
+          }
+        } else if (selectedEntity.type === 'pit') {
+          const pit = earthPitObjects.find(p => p.id === selectedEntity.id);
+          if (pit) {
+            pit.isOpen = !pit.isOpen;
+            refreshInspector();
+          }
+        }
+      });
+
+      // Camera Preset Buttons
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => moveCameraTo(btn.dataset.cam));
+      });
+
+      // Reset to Default
+      document.getElementById('btn-reset-default').addEventListener('click', () => {
+        state = { ...DEFAULT_STATE };
+        document.getElementById('input-units').value = state.numUnits;
+        document.getElementById('val-units').textContent = state.numUnits;
+        document.getElementById('val-orient').textContent = `${state.unitWidth.toFixed(2)} m × ${state.unitDepth.toFixed(2)} m`;
+        document.getElementById('input-gap').value = state.interGap;
+        document.getElementById('val-gap').textContent = `${state.interGap.toFixed(2)} m`;
+        document.getElementById('input-clear').value = state.perimeter;
+        document.getElementById('val-clear').textContent = `${state.perimeter.toFixed(2)} m`;
+        document.getElementById('input-aisle').value = state.centerAisle;
+        document.getElementById('val-aisle').textContent = `${state.centerAisle.toFixed(2)} m`;
+        document.getElementById('input-height').value = state.unitHeight;
+        document.getElementById('val-height').textContent = `${state.unitHeight.toFixed(2)} m`;
+        document.getElementById('input-fence-h').value = state.fenceHeight;
+        document.getElementById('val-fence-h').textContent = `${state.fenceHeight.toFixed(2)} m`;
+        document.getElementById('toggle-fence').checked = true;
+        document.getElementById('toggle-shade').checked = true;
+        document.getElementById('toggle-tank').checked = true;
+        document.getElementById('toggle-earthpits').checked = true;
+        document.getElementById('toggle-pit-covers').checked = false;
+        document.getElementById('toggle-gate').checked = false;
+        document.getElementById('toggle-all-doors').checked = false;
+        document.getElementById('toggle-tray').checked = true;
+        document.getElementById('toggle-zones').checked = true;
+        document.getElementById('toggle-labels').checked = true;
+        closeInspector();
+        setLayoutMode('1row');
+        moveCameraTo('iso');
+      });
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION & ANIMATION LOOP
+    // =========================================================================
+    function init() {
+      const container = document.getElementById('canvas-container');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf1f5f9);
+      scene.fog = new THREE.Fog(0xf1f5f9, 55, 135);
+
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 250);
+      camera.position.set(17, 13, 19);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.maxPolarAngle = Math.PI / 2 - 0.02;
+      controls.minDistance = 4;
+      controls.maxDistance = 85;
+      controls.target.set(0, 1.0, 0);
+
+      // Studio CAD Lighting
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.88);
+      hemiLight.position.set(0, 30, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.78);
+      dirLight.position.set(18, 28, 20);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 90;
+      const d = 24;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      // Subtle Ground Reference Grid
+      const gridHelper = new THREE.GridHelper(90, 90, 0xcbd5e1, 0xe2e8f0);
+      gridHelper.position.y = -0.17;
+      scene.add(gridHelper);
+
+      // Scene Layer Groups
+      padGroup = new THREE.Group();
+      fenceGroup = new THREE.Group();
+      trayGroup = new THREE.Group();
+      zonesGroup = new THREE.Group();
+      labelsGroup = new THREE.Group();
+      cabinetsGroup = new THREE.Group();
+      shadeGroup = new THREE.Group();
+      tankGroup = new THREE.Group();
+      earthPitsGroup = new THREE.Group();
+      scene.add(padGroup, fenceGroup, trayGroup, zonesGroup, labelsGroup, cabinetsGroup, shadeGroup, tankGroup, earthPitsGroup);
+
+      initMaterials();
+      rebuildScene();
+      setupUI();
+
+      // Pointer & Resize Events
+      renderer.domElement.addEventListener('pointerdown', onCanvasPointerDown);
+      renderer.domElement.addEventListener('pointerup', onCanvasPointerUp);
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      moveCameraTo('iso');
+      animate();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Animate Cabinet Double Doors
+      for (let i = 0; i < cabinetObjects.length; i++) {
+        const c = cabinetObjects[i];
+        const target = c.isOpen ? 1 : 0;
+        if (Math.abs(c.openProgress - target) > 0.001) {
+          c.openProgress += (target - c.openProgress) * 0.14;
+          const angle = c.openProgress * (Math.PI * 0.58);
+          c.leftDoorPivot.rotation.y = -angle;
+          c.rightDoorPivot.rotation.y = angle;
+        }
+      }
+
+      // Animate Fence Double-Leaf Gate
+      if (fenceGate) {
+        const targetG = state.gateOpen ? 1 : 0;
+        if (Math.abs(fenceGate.progress - targetG) > 0.001) {
+          fenceGate.progress += (targetG - fenceGate.progress) * 0.12;
+          const maxGateAngle = Math.PI * 0.52;
+          fenceGate.leftPivot.rotation.y = fenceGate.progress * maxGateAngle;
+          fenceGate.rightPivot.rotation.y = -fenceGate.progress * maxGateAngle;
+        }
+      }
+
+      // Animate Earth Pit Inspection Covers
+      for (let i = 0; i < earthPitObjects.length; i++) {
+        const p = earthPitObjects[i];
+        const targetP = p.isOpen ? 1 : 0;
+        if (Math.abs(p.openProgress - targetP) > 0.001) {
+          p.openProgress += (targetP - p.openProgress) * 0.14;
+          p.lid.position.x = p.openProgress * 0.42;
+          p.lid.position.y = 0.022 + Math.sin(p.openProgress * Math.PI) * 0.06;
+        }
+      }
+
+      // Smooth Camera Preset Transition
+      if (camAnim) {
+        camAnim.t = Math.min(1, camAnim.t + 0.06);
+        const ease = 1 - Math.pow(1 - camAnim.t, 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    function startApp() {
+      try {
+        init();
+      } catch (err) {
+        console.error('Failed to initialize 3D Battery Bank Viewer:', err);
+      }
+    }
+
+    if (document.readyState === 'complete') {
+      startApp();
+    } else {
+      window.addEventListener('load', startApp);
+    }
+    })();
+  </script>
+</body>
+</html>
